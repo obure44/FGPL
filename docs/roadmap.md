@@ -5,7 +5,8 @@
 - [x] Create isolated foundation branch.
 - [x] Add product overview and architecture documentation.
 - [x] Scaffold the frontend application.
-- [x] Add TypeScript type-check and production build scripts.\n- [ ] Add formatting and linting.
+- [x] Add TypeScript type-check and production build scripts.
+- [ ] Add formatting and linting.
 - [x] Add an example environment file and safe Supabase client configuration.
 
 ## Phase 2 — Database and access control
