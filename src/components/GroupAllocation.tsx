@@ -28,6 +28,7 @@ export default function GroupAllocation() {
   const [notice, setNotice] = useState('');
   const [hasSquad, setHasSquad] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
 
   async function loadAllocation() {
     if (!supabase) return;
@@ -46,7 +47,7 @@ export default function GroupAllocation() {
 
     const { data: squad, error: squadError } = await supabase.from('squads')
       .select('id,status').eq('team_id', team.id).eq('season_id', season.id).maybeSingle();
-    if (squadError || !squad || squad.status !== 'draft') {
+    if (squadError || !squad || !['draft', 'submitted'].includes(squad.status)) {
       setHasSquad(false);
       setPlayers([]);
       setGroups([]);
@@ -54,6 +55,8 @@ export default function GroupAllocation() {
       setLoading(false);
       return;
     }
+
+    setIsSubmitted(squad.status === 'submitted');
 
     const { data: rows, error: rowsError } = await supabase.from('squad_players')
       .select('id,player:players(web_name,full_name,position_code,clubs(short_name))')
@@ -120,8 +123,9 @@ export default function GroupAllocation() {
     const { error: saveError } = await supabase.rpc('save_group_allocation', { p_groups: groups });
     if (saveError) setError(saveError.message);
     else {
-      setNotice('Group allocation saved successfully. All 15 players are assigned exactly once.');
+      setNotice('Squad submitted successfully. Your 15 players and group allocation are now locked and ready for transfers.');
       setIsEditing(false);
+      setIsSubmitted(true);
     }
     setSaving(false);
   }
@@ -130,7 +134,8 @@ export default function GroupAllocation() {
     <div className="builder-heading">
       <div><p className="eyebrow">2026/27 SEASON</p><h1>Group allocation</h1><p className="intro">Place all 15 squad players into groups of two or three.</p></div>
       <div className="builder-actions">
-        {hasSquad && !isEditing && <button className="secondary-action" onClick={() => { setIsEditing(true); setNotice(''); setError(''); }} disabled={loading || saving}>Edit groups</button>}
+        {hasSquad && !isEditing && !isSubmitted && <button className="primary-action" onClick={save} disabled={loading || saving || !valid}>{saving ? 'Submitting squad…' : 'Finalize squad'}</button>}
+        {hasSquad && !isEditing && !isSubmitted && <button className="secondary-action" onClick={() => { setIsEditing(true); setNotice(''); setError(''); }} disabled={loading || saving}>Edit groups</button>}
       </div>
     </div>
     <div className="group-summary">
@@ -141,6 +146,7 @@ export default function GroupAllocation() {
     {notice && <p className="builder-notice" role="status"><CheckCircle2 size={15}/> {notice}</p>}
     {error && <p className="builder-error" role="alert">{error}</p>}
     {!loading && hasSquad && <>
+      {isSubmitted && <p className="builder-notice" role="status">Your squad is submitted. Individual and group transfers can now be made before each Gameweek deadline.</p>}
       {isEditing && <section className="group-controls">
         <div><strong>Choose your group structure</strong><p>You can use five groups of three, or combine groups of two and three.</p></div>
         <select value={groups.length} onChange={event => changeGroupCount(Number(event.target.value))} aria-label="Number of groups">
@@ -168,7 +174,7 @@ export default function GroupAllocation() {
         </section>)}
       </div>
       {isEditing && <>
-        <div className="group-save-row"><p>Players can be from the same club or different clubs. Every player must appear in exactly one group.</p><button className="primary-action" onClick={save} disabled={!valid || saving}>{saving ? 'Saving groups…' : 'Accept group allocation'}</button></div>
+        <div className="group-save-row"><p>Players can be from the same club or different clubs. Every player must appear in exactly one group.</p><button className="primary-action" onClick={save} disabled={!valid || saving}>{saving ? 'Submitting squad…' : 'Accept groups and submit squad'}</button></div>
         {!valid && <p className="validation-hint">Each group must contain 2 or 3 players, and all 15 players must be assigned once.</p>}
       </>}
     </>}
