@@ -67,12 +67,11 @@ export default function Transfers() {
   const outgoingGroupValue = replacingGroup?.members.reduce((sum, player) => sum + player.price_tenths, 0) ?? 0;
   const candidatePool = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return allPlayers.filter(player => !squadIds.has(player.id)
+    return availablePlayers.filter(player => !squadIds.has(player.id)
       && player.price_tenths > 0
       && (!term || player.web_name.toLowerCase().includes(term) || player.full_name.toLowerCase().includes(term)
         || (player.clubs?.name ?? '').toLowerCase().includes(term)));
-  }, [search, squadIds]);
-  const allPlayers = useMemo(() => players.length ? availablePlayers : [], [players]);
+  }, [search, squadIds, availablePlayers]);
   // The player catalogue is loaded separately from the current squad.
   const [availablePlayers, setAvailablePlayers] = useState<Player[]>([]);
   useEffect(() => {
@@ -146,7 +145,7 @@ export default function Transfers() {
     {tab === 'group' && !replacingGroup && !detailGroup && !infoGroup && <section className="transfer-board">
       <div className="transfer-board-heading"><div><strong>My groups</strong><span>Select a group card to replace it. Use ⓘ to inspect its members.</span></div><span>{groups.length} groups</span></div>
       {groups.length === 0 ? <p className="empty-state">Allocate your 15 players into groups before making group transfers.</p> : <div className="transfer-group-grid">
-        {groups.sort((a, b) => a.group_number - b.group_number).map(group => <article className="transfer-group-card" key={group.id} onClick={() => setDetailGroup(group)}>
+        {[...groups].sort((a, b) => a.group_number - b.group_number).map(group => <article className="transfer-group-card" key={group.id} onClick={() => setDetailGroup(group)}>
           <button className="group-info-button" aria-label={`View Group ${group.group_number} members`} onClick={event => { event.stopPropagation(); showGroupInfo(group); }}><Info size={16}/></button>
           <span className="transfer-group-number">{group.group_number}</span><strong>Group {group.group_number}</strong>
           <span className="transfer-group-value">{money(group.members.reduce((sum, player) => sum + player.price_tenths, 0))}</span>
