@@ -11,10 +11,11 @@
 
 ## Phase 2 — Database and access control
 - [ ] Create Supabase project environments.
-- [ ] Add versioned PostgreSQL migrations.
-- [ ] Define core entities and foreign-key relationships.
-- [ ] Enable and test Row Level Security policies.
-- [ ] Add database-level constraints for squad and group integrity.
+- [x] Add the first versioned PostgreSQL migration for core entities.
+- [x] Define initial core entities and foreign-key relationships.
+- [ ] Apply migration in a development Supabase project and verify it.
+- [ ] Test Row Level Security policies with owner and non-owner accounts.
+- [x] Add deferred database validation for submitted squad and group integrity.
 - [ ] Add seed data for local development only.
 
 ## Phase 3 — Authentication and profiles
