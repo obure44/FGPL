@@ -1,0 +1,71 @@
+# FGPL Implementation Roadmap
+
+## Phase 1 — Foundation
+- [x] Confirm repository and default branch.
+- [x] Create isolated foundation branch.
+- [x] Add product overview and architecture documentation.
+- [ ] Scaffold the frontend application.
+- [ ] Add formatting, linting, type-checking and build scripts.
+- [ ] Add environment-variable validation and an example env file.
+
+## Phase 2 — Database and access control
+- [ ] Create Supabase project environments.
+- [ ] Add versioned PostgreSQL migrations.
+- [ ] Define core entities and foreign-key relationships.
+- [ ] Enable and test Row Level Security policies.
+- [ ] Add database-level constraints for squad and group integrity.
+- [ ] Add seed data for local development only.
+
+## Phase 3 — Authentication and profiles
+- [ ] Registration, sign-in and sign-out.
+- [ ] Unique username and team-name rules.
+- [ ] Profile and limited badge/customisation settings.
+- [ ] Account ownership and authorization tests.
+
+## Phase 4 — Football data
+- [ ] Implement provider interface and normalized data contracts.
+- [ ] Integrate primary FPL data source.
+- [ ] Evaluate and integrate a secondary provider.
+- [ ] Add scheduled refresh targeting five-minute intervals.
+- [ ] Add freshness, failure and fallback monitoring.
+- [ ] Store historical snapshots needed for scoring.
+
+## Phase 5 — Squads and groups
+- [ ] Implement squad selection and budget validation.
+- [ ] Enforce a 15-player squad.
+- [ ] Enforce exactly one group membership per squad player.
+- [ ] Enforce group sizes of 2 or 3.
+- [ ] Implement group creation, editing and disbanding.
+- [ ] Add lineup and bench management.
+- [ ] Add captain and vice-captain selection.
+
+## Phase 6 — Transfers and scoring
+- [ ] Implement individual and group transfer workflows.
+- [ ] Enforce transfer limits, costs and penalties.
+- [ ] Implement individual scoring.
+- [ ] Implement group grading and group captaincy as separate stages.
+- [ ] Implement vice-captain fallback rules.
+- [ ] Persist auditable, repeatable Gameweek scoring runs.
+
+## Phase 7 — Gameweeks and leagues
+- [ ] Gameweek status and deadline handling.
+- [ ] Global, public and private leagues.
+- [ ] Invite-code membership.
+- [ ] Individual and group standings.
+- [ ] Current/previous Gameweek and cumulative views.
+- [ ] Historical records, trophies, medals and Hall of Fame.
+
+## Phase 8 — Interface, quality and release
+- [ ] Build responsive FPL-inspired application navigation and pages.
+- [ ] Add accessible loading, empty, error and success states.
+- [ ] Add unit, integration and end-to-end tests.
+- [ ] Run security and authorization review.
+- [ ] Configure staging and production.
+- [ ] Obtain explicit approval before production deployment.
+
+## Working rules
+
+- Build on feature branches and use reviewable pull requests.
+- Do not commit secrets or real user data.
+- Do not change confirmed product rules without recording the decision.
+- Do not merge to the default branch or deploy to production without approval.
