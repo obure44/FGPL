@@ -70,21 +70,96 @@ Deno.serve(async (request: Request) => {
   }
 
   try {
-    const response = await fetch('https://fantasy.premierleague.com/api/bootstrap-static/', {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-        'Accept': 'application/json, text/plain, */*',
-        'Accept-Language': 'en-GB,en;q=0.9',
-        'Origin': 'https://fantasy.premierleague.com',
-        'Referer': 'https://fantasy.premierleague.com/',
-        'Cache-Control': 'no-cache',
-      },
-    });
-    if (!response.ok) throw new Error(`Official FPL returned HTTP ${response.status}`);
+    const upstreamHeaders = {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      'Accept': 'application/json, text/plain, */*',
+      'Accept-Language': 'en-GB,en;q=0.9',
+      'Origin': 'https://fantasy.premierleague.com',
+      'Referer': 'https://fantasy.premierleague.com/',
+      'Cache-Control': 'no-cache',
+    };
 
-    const payload = await response.json();
-    if (!Array.isArray(payload.teams) || !Array.isArray(payload.elements)) {
-      throw new Error('Official FPL returned an unexpected data format.');
+    let payload: any = null;
+    let selectedProvider = 'official_fpl';
+    const providerErrors: string[] = [];
+
+    // Primary: official FPL public bootstrap endpoint.
+    try {
+      const response = await fetch('https://fantasy.premierleague.com/api/bootstrap-static/', {
+        headers: upstreamHeaders,
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      payload = await response.json();
+      if (!Array.isArray(payload.teams) || !Array.isArray(payload.elements)) {
+        throw new Error('unexpected payload format');
+      }
+    } catch (error) {
+      providerErrors.push(`official_fpl: ${error instanceof Error ? error.message : String(error)}`);
+    }
+
+    // Fallback 1: retrieve the same public live feed through an independent proxy network.
+    if (!payload) {
+      try {
+        const response = await fetch('https://proxy.cors.dev/https://fantasy.premierleague.com/api/bootstrap-static/', {
+          headers: { 'Accept': 'application/json', 'User-Agent': 'FGPL-data-sync/1.0' },
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const candidate = await response.json();
+        if (!Array.isArray(candidate.teams) || !Array.isArray(candidate.elements)) {
+          throw new Error('unexpected payload format');
+        }
+        payload = candidate;
+        selectedProvider = 'official_fpl_proxy';
+      } catch (error) {
+        providerErrors.push(`official_fpl_proxy: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+
+    // Fallback 2: latest daily 2026/27 bootstrap snapshot from a public archive.
+    if (!payload) {
+      try {
+        const listingResponse = await fetch('https://api.github.com/repos/eicyer/fpl-snapshots/contents/raw?ref=main', {
+          headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'FGPL-data-sync/1.0' },
+        });
+        if (!listingResponse.ok) throw new Error(`GitHub listing HTTP ${listingResponse.status}`);
+        const folders = await listingResponse.json();
+        const latestFolder = (folders as any[])
+          .filter((item) => item.type === 'dir' && /^2026-/.test(item.name))
+          .sort((a, b) => b.name.localeCompare(a.name))[0];
+        if (!latestFolder) throw new Error('no 2026/27 snapshot folder found');
+
+        const snapshotTime = Date.parse(latestFolder.name);
+        if (!Number.isFinite(snapshotTime) || Date.now() - snapshotTime > 48 * 60 * 60 * 1000) {
+          throw new Error('latest archived snapshot is older than 48 hours');
+        }
+
+        const filesResponse = await fetch(latestFolder.url, {
+          headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'FGPL-data-sync/1.0' },
+        });
+        if (!filesResponse.ok) throw new Error(`GitHub snapshot listing HTTP ${filesResponse.status}`);
+        const files = await filesResponse.json();
+        const snapshotFile = (files as any[]).find((item) => item.name === 'bootstrap-static.json.gz');
+        if (!snapshotFile?.download_url) throw new Error('bootstrap snapshot file not found');
+
+        const snapshotResponse = await fetch(snapshotFile.download_url);
+        if (!snapshotResponse.ok) throw new Error(`snapshot download HTTP ${snapshotResponse.status}`);
+        const compressed = new Uint8Array(await snapshotResponse.arrayBuffer());
+        const decompressed = new Response(
+          new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip')),
+        );
+        const candidate = await decompressed.json();
+        if (!Array.isArray(candidate.teams) || !Array.isArray(candidate.elements)) {
+          throw new Error('snapshot has an unexpected payload format');
+        }
+        payload = candidate;
+        selectedProvider = 'fpl_daily_snapshot';
+      } catch (error) {
+        providerErrors.push(`fpl_daily_snapshot: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+
+    if (!payload) {
+      throw new Error(`All FPL data sources failed. ${providerErrors.join(' | ')}`);
     }
 
     const syncedAt = new Date().toISOString();
@@ -146,6 +221,7 @@ Deno.serve(async (request: Request) => {
     const { error: finishError } = await db
       .from('fpl_sync_runs')
       .update({
+        provider: selectedProvider,
         status: 'success',
         clubs_synced: clubRows.length,
         players_synced: playerRows.length,
