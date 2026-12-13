@@ -348,3 +348,14 @@ h1 { font-size: clamp(25px, 3vw, 34px); letter-spacing: -1.2px; margin-bottom: 6
 .homepage-sync-message { color: #176b48; }
 .homepage-sync-error { color: #9c2525; }
 @media (max-width: 600px) { .homepage-sync { align-items: stretch; } .homepage-sync-button { width: 100%; } }
+
+/* Individual transfer engine status and confirmation */
+.transfer-status-panel { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; margin: 0 0 18px; padding: 14px 16px; background: #fff; border: 1px solid #e8e3ea; border-radius: 10px; }
+.transfer-status-panel > div { display: grid; gap: 3px; min-width: 90px; }
+.transfer-status-panel > div span, .transfer-confirm-panel span { color: #817987; font-size: 10px; }
+.transfer-status-panel > div strong { color: #38263c; font-size: 14px; }
+.transfer-status-panel > p { flex-basis: 100%; margin: 0; color: #817987; font-size: 10px; }
+.transfer-confirm-panel { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 14px; padding: 14px; background: #fff; border: 1px solid #d9cfe0; border-radius: 10px; }
+.transfer-confirm-panel > div { display: grid; gap: 4px; }
+.transfer-confirm-panel > div strong { color: #38263c; font-size: 13px; }
+@media (max-width: 600px) { .transfer-confirm-panel > button { width: 100%; } }
