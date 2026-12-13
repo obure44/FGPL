@@ -362,7 +362,33 @@ function SquadBuilder() {
 }
 
 function HomePage({ onBuildSquad }: { onBuildSquad: () => void }) {
-  return <><div className="welcome-row"><div><p className="eyebrow">THE NEXT GENERATION OF FANTASY FOOTBALL</p><h1>Welcome to FGPL</h1><p className="intro">Build your squad. Form your groups. Compete as one.</p></div><div className="season-pill">Season 2026/27</div></div>
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState('');
+  const [syncError, setSyncError] = useState('');
+
+  async function syncFootballData() {
+    if (!supabase || syncing) return;
+    setSyncing(true);
+    setSyncMessage('');
+    setSyncError('');
+    const { data, error } = await supabase.functions.invoke('sync-fpl-data', { body: {} });
+    if (error) setSyncError(error.message);
+    else if (data?.error) setSyncError(data.error);
+    else setSyncMessage(data?.status === 'skipped'
+      ? 'Football data is already up to date.'
+      : `Sync complete: ${data?.playersSynced ?? 0} players and ${data?.gameweeksSynced ?? 0} gameweeks updated.`);
+    setSyncing(false);
+  }
+
+  return <><section className="homepage-sync">
+      <div className="homepage-sync-copy"><strong>Football data</strong><span>Refresh the official player, club and Gameweek information.</span></div>
+      <button className="primary-action homepage-sync-button" onClick={syncFootballData} disabled={syncing || !supabase}>
+        <RefreshCw size={15} className={syncing ? 'spin' : ''}/>{syncing ? 'Syncing football data…' : 'Sync football data'}
+      </button>
+      {syncMessage && <p className="homepage-sync-message" role="status">{syncMessage}</p>}
+      {syncError && <p className="homepage-sync-error" role="alert">{syncError}</p>}
+    </section>
+    <div className="welcome-row"><div><p className="eyebrow">THE NEXT GENERATION OF FANTASY FOOTBALL</p><h1>Welcome to FGPL</h1><p className="intro">Build your squad. Form your groups. Compete as one.</p></div><div className="season-pill">Season 2026/27</div></div>
     <section className="hero-card"><div className="hero-copy"><span className="hero-kicker">A NEW WAY TO PLAY</span><h2>Individual skill.<br/>Collective performance.</h2><p>FGPL combines classic fantasy football with a group-based competition system. Your account is ready for the next stage.</p><span className="build-status">ACCOUNT SIGNED IN</span></div><div className="hero-emblem" aria-hidden="true"><div className="emblem-ring"><span>FG</span></div><div className="emblem-caption">PLAY TOGETHER</div></div></section>
     <section className="section-heading"><div><p className="eyebrow">YOUR FGPL SPACE</p><h2>Start building your team</h2></div></section>
     <div className="feature-grid"><article className="feature-card"><div className="feature-icon purple"><Shield size={20}/></div><h3>Build your squad</h3><p>Choose 15 players using live official FPL player data and the £100m squad budget.</p><button className="text-action" onClick={onBuildSquad}>Open Squad Builder</button></article><article className="feature-card"><div className="feature-icon green"><Users size={20}/></div><h3>Create player groups</h3><p>Organise every squad player into groups of two or three.</p><span>COMING NEXT</span></article><article className="feature-card"><div className="feature-icon gold"><Award size={20}/></div><h3>Compete and climb</h3><p>Track individual, group and league performance.</p><span>PLANNED FEATURE</span></article></div>
