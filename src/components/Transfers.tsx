@@ -16,6 +16,7 @@ const positions = ['GK', 'DEF', 'MID', 'FWD'] as const;
 export default function Transfers() {
   const [tab, setTab] = useState<'individual' | 'group'>('individual');
   const [players, setPlayers] = useState<Player[]>([]);
+  const [availablePlayers, setAvailablePlayers] = useState<Player[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -73,7 +74,6 @@ export default function Transfers() {
         || (player.clubs?.name ?? '').toLowerCase().includes(term)));
   }, [search, squadIds, availablePlayers]);
   // The player catalogue is loaded separately from the current squad.
-  const [availablePlayers, setAvailablePlayers] = useState<Player[]>([]);
   useEffect(() => {
     if (!supabase) return;
     supabase.from('players').select('id,full_name,web_name,position_code,price_tenths,total_points,form,club_id,clubs(name,short_name)')
@@ -92,8 +92,8 @@ export default function Transfers() {
     setCandidateIds(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
   }
   const selectedCandidateValue = candidateIds.reduce((sum, id) => sum + (availablePlayers.find(player => player.id === id)?.price_tenths ?? 0), 0);
-  const selectedCandidateValid = replacingGroup && candidateIds.length === replacingGroup.members.length
-    && selectedCandidateValue <= outgoingGroupValue;
+  const selectedCandidateValid = Boolean(replacingGroup && candidateIds.length === replacingGroup.members.length
+    && selectedCandidateValue <= outgoingGroupValue);
   const clubCounts = useMemo(() => players.reduce<Record<string, number>>((acc, player) => {
     acc[player.club_id] = (acc[player.club_id] ?? 0) + 1; return acc;
   }, {}), [players]);
