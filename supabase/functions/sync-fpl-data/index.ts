@@ -163,6 +163,39 @@ Deno.serve(async (request: Request) => {
     }
 
     const syncedAt = new Date().toISOString();
+
+    // Keep FGPL's Gameweek deadlines and states aligned with the same
+    // official bootstrap payload used for player and club data.
+    if (!Array.isArray(payload.events)) {
+      throw new Error('The selected FPL data source did not provide Gameweek events.');
+    }
+
+    const { data: season, error: seasonError } = await db
+      .from('seasons')
+      .select('id')
+      .eq('name', '2026/27')
+      .single();
+    if (seasonError || !season) {
+      throw new Error('The FGPL 2026/27 season has not been configured.');
+    }
+
+    const gameweekRows = payload.events
+      .filter((event: any) => Number.isInteger(event.id) && event.id > 0)
+      .map((event: any) => ({
+        season_id: season.id,
+        number: event.id,
+        deadline_at: event.deadline_time ?? null,
+        status: event.finished ? 'finished' : event.is_current ? 'active' : 'upcoming',
+      }));
+
+    if (gameweekRows.length === 0) {
+      throw new Error('The selected FPL data source returned no valid Gameweeks.');
+    }
+
+    const { error: gameweeksError } = await db
+      .from('gameweeks')
+      .upsert(gameweekRows, { onConflict: 'season_id,number' });
+    if (gameweeksError) throw gameweeksError;
     const clubRows = payload.teams.map((team: any) => ({
       provider_code: String(team.id),
       name: team.name,
@@ -234,6 +267,7 @@ Deno.serve(async (request: Request) => {
       status: 'success',
       clubsSynced: clubRows.length,
       playersSynced: playerRows.length,
+      gameweeksSynced: gameweekRows.length,
       syncedAt,
     }, { headers: corsHeaders });
   } catch (error) {
