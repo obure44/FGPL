@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, RefreshCw, Users } from 'lucide-react';
+import { CheckCircle2, Users } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 type SquadPlayer = {
@@ -72,7 +72,7 @@ export default function GroupAllocation() {
     const { data: savedGroups, error: groupsError } = await supabase.from('player_groups')
       .select('id,group_number,group_members(squad_player_id)')
       .eq('squad_id', squad.id).order('group_number');
-    if (groupsError) { setError(groupsError.message); setGroups(makeGroups(squadRows.map(p => p.id), 5)); }
+    if (groupsError) { setError(groupsError.message); setGroups(makeGroups(squadRows.map(p => p.id), 5)); setIsEditing(true); }
     else if (savedGroups?.length) {
       const mapped = savedGroups.map((group: any) =>
         (group.group_members ?? []).map((member: { squad_player_id: string }) => member.squad_player_id));
@@ -131,7 +131,6 @@ export default function GroupAllocation() {
       <div><p className="eyebrow">2026/27 SEASON</p><h1>Group allocation</h1><p className="intro">Place all 15 squad players into groups of two or three.</p></div>
       <div className="builder-actions">
         {hasSquad && !isEditing && <button className="secondary-action" onClick={() => { setIsEditing(true); setNotice(''); setError(''); }} disabled={loading || saving}>Edit groups</button>}
-        <button className="secondary-action" onClick={loadAllocation} disabled={loading || saving}><RefreshCw size={15}/>{loading ? 'Loading…' : 'Refresh squad'}</button>
       </div>
     </div>
     <div className="group-summary">
