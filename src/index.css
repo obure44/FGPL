@@ -248,3 +248,78 @@ h1 { font-size: clamp(25px, 3vw, 34px); letter-spacing: -1.2px; margin-bottom: 6
   .group-controls select, .group-save-row button { width: 100%; min-height: 39px; }
   .group-grid { grid-template-columns: 1fr; }
 }
+
+
+/* FPL-inspired FGPL transfers */
+.transfer-page { width: 100%; }
+.transfer-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 4px; margin: 20px 0 16px; border-radius: 9px; background: #ebe6ed; }
+.transfer-tabs button { min-height: 40px; border: 0; border-radius: 7px; background: transparent; color: #716978; font-size: 12px; font-weight: 700; cursor: pointer; }
+.transfer-tabs button.selected { background: #37003c; color: #fff; box-shadow: 0 2px 5px #26002a20; }
+.transfer-board, .transfer-detail, .transfer-candidates { padding: 18px; background: #fff; border: 1px solid #ebe7ed; border-radius: 11px; }
+.transfer-board-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+.transfer-board-heading > div { display: grid; gap: 4px; }
+.transfer-board-heading strong { color: #382d3d; font-size: 13px; }
+.transfer-board-heading span { color: #89828e; font-size: 10px; }
+.transfer-board-heading > span, .transfer-board-heading > strong { white-space: nowrap; }
+.transfer-pitch { display: grid; gap: 17px; padding: 22px 12px; border-radius: 9px; background: repeating-linear-gradient(0deg, #087e51, #087e51 48px, #078552 48px, #078552 96px); border: 3px solid #e8f6ed; }
+.pitch-line { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 12px; }
+.pitch-player { display: grid; justify-items: center; gap: 5px; min-width: 78px; max-width: 120px; padding: 9px 7px; border: 1px solid #ffffff65; border-radius: 7px; background: #ffffffed; color: #34283a; cursor: pointer; box-shadow: 0 2px 5px #003d281c; }
+.pitch-player strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+.pitch-player span { color: #087e51; font-size: 9px; font-weight: 700; }
+.pitch-hint { color: #89828e; font-size: 10px; line-height: 1.6; margin: 12px 0 0; }
+.transfer-group-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.transfer-group-card { position: relative; display: flex; min-height: 165px; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 18px; border: 1px solid #e7dfe9; border-radius: 12px; background: linear-gradient(145deg, #fff, #f8f4f9); color: #3c3041; cursor: pointer; transition: border-color .15s, transform .15s; }
+.transfer-group-card:hover { border-color: #9b78a1; transform: translateY(-1px); }
+.group-info-button { position: absolute; top: 9px; right: 9px; display: grid; place-items: center; width: 29px; height: 29px; border: 0; border-radius: 50%; background: #eee6f0; color: #5c1b63; cursor: pointer; }
+.transfer-group-number { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 9px; background: #37003c; color: #04f5a0; font: 800 13px Manrope, sans-serif; }
+.transfer-group-card > strong { font-size: 12px; }
+.transfer-group-value { color: #087e51; font: 800 17px Manrope, sans-serif; }
+.transfer-group-count { color: #89828e; font-size: 9px; }
+.back-link { display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; color: #5c1b63; font-size: 11px; font-weight: 700; cursor: pointer; padding: 0; margin-bottom: 17px; }
+.detail-hero { display: flex; align-items: center; gap: 13px; padding: 16px; border-radius: 9px; background: #f7f3f8; }
+.detail-position { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; border-radius: 10px; background: #37003c; color: #04f5a0; font: 800 12px Manrope, sans-serif; }
+.detail-hero > div { min-width: 0; flex: 1; }
+.detail-hero .eyebrow { margin-bottom: 4px; }
+.detail-hero h2 { margin: 0 0 3px; font-size: 19px; }
+.detail-hero span:not(.detail-position) { color: #89828e; font-size: 10px; }
+.detail-hero > strong { color: #087e51; font: 800 16px Manrope, sans-serif; }
+.detail-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+.detail-stats > div { display: grid; gap: 5px; padding: 12px; border: 1px solid #eee9f0; border-radius: 8px; }
+.detail-stats span { color: #89828e; font-size: 9px; }
+.detail-stats strong { color: #3b3040; font-size: 13px; }
+.transfer-detail > .primary-action { margin-top: 15px; min-width: 170px; }
+.transfer-candidates .player-search { margin: 12px 0; }
+.transfer-candidate-list { display: grid; max-height: 520px; overflow: auto; }
+.detail-member-list { display: grid; margin-top: 13px; }
+.detail-member-list > div, .tailored-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 3px; border-bottom: 1px solid #f0edf1; color: #433849; font-size: 11px; }
+.detail-member-list strong, .tailored-option > strong { color: #087e51; }
+.group-detail-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 18px; padding-top: 14px; border-top: 1px solid #eee9f0; }
+.group-detail-actions button { min-width: 110px; }
+.member-swipe { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; padding: 12px 0; }
+.member-nav { display: grid; place-items: center; width: 37px; height: 37px; flex: 0 0 37px; border: 1px solid #e6dfe8; border-radius: 50%; background: #fff; color: #5c1b63; cursor: pointer; }
+.member-profile { display: grid; justify-items: center; gap: 7px; flex: 1; min-height: 205px; align-content: center; border: 1px solid #eee8f0; border-radius: 12px; background: linear-gradient(145deg, #fff, #f8f4f9); text-align: center; }
+.member-profile > span { color: #8a6b90; font-size: 10px; font-weight: 800; }
+.member-profile h2 { margin: 0; font-size: 22px; }
+.member-profile p { margin: 0; color: #89828e; font-size: 11px; }
+.member-profile > strong { color: #087e51; font: 800 18px Manrope, sans-serif; }
+.member-profile small { color: #89828e; font-size: 9px; }
+.member-dots { display: flex; gap: 6px; margin-top: 7px; }
+.member-dots i { width: 6px; height: 6px; border-radius: 50%; background: #d8cedb; }
+.member-dots i.active { background: #5c1b63; }
+.inner-tabs { margin: 15px 0 10px; }
+.inner-tabs button { min-height: 36px; }
+.tailored-groups { display: grid; }
+.tailored-option > div { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.tailored-option > div strong { color: #433849; font-size: 10px; }
+.tailored-option > div span { color: #89828e; font-size: 9px; overflow-wrap: anywhere; }
+.group-build-footer { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px -18px -18px; padding: 13px 18px; border-top: 1px solid #eee9f0; border-radius: 0 0 11px 11px; background: #fff; }
+.group-build-footer span { color: #62576a; font-size: 10px; font-weight: 700; }
+.group-build-footer button { min-width: 120px; }
+@media (max-width: 600px) {
+  .transfer-board, .transfer-detail, .transfer-candidates { padding: 13px; }
+  .transfer-group-grid { gap: 9px; }
+  .transfer-group-card { min-height: 145px; padding: 14px 8px; }
+  .transfer-board-heading { align-items: flex-start; }
+  .pitch-player { min-width: 68px; }
+  .group-build-footer { margin: 12px -13px -13px; padding: 12px 13px; }
+}
