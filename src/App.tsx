@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import GroupAllocation from './components/GroupAllocation';
+import Transfers from './components/Transfers';
 
 type Mode = 'register' | 'login' | 'reset';
 type Page = 'Home' | 'My Team' | 'Squad Builder' | 'Groups' | 'Transfers' | 'Leagues' | 'Fixtures' | 'Points';
@@ -379,6 +380,7 @@ function Dashboard({ session, onSignOut }: { session: Session; onSignOut: () => 
     <main className="main-content">{activePage === 'Home' ? <HomePage onBuildSquad={() => setActivePage('Squad Builder')}/> :
       activePage === 'Squad Builder' || activePage === 'My Team' ? <SquadBuilder/> :
       activePage === 'Groups' ? <GroupAllocation/> :
+      activePage === 'Transfers' ? <Transfers/> :
       <div className="coming-soon"><p className="eyebrow">FGPL DEVELOPMENT</p><h1>{activePage}</h1><p>This section will be connected after the squad and group systems are complete.</p></div>}</main></div></div>;
 }
 
