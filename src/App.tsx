@@ -5,6 +5,7 @@ import {
   Search, Shield, Users, Wallet, X,
 } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
+import GroupAllocation from './components/GroupAllocation';
 
 type Mode = 'register' | 'login';
 type Page = 'Home' | 'My Team' | 'Squad Builder' | 'Groups' | 'Transfers' | 'Leagues' | 'Fixtures' | 'Points';
@@ -290,6 +291,7 @@ function Dashboard({ session, onSignOut }: { session: Session; onSignOut: () => 
     <div className="page-layout"><aside className="sidebar" aria-label="Main navigation"><p className="sidebar-heading">MENU</p><nav>{navigation.map(({ label, icon: Icon }) => <button className={activePage === label ? 'nav-item active' : 'nav-item'} onClick={() => setActivePage(label)} key={label} type="button"><Icon size={18}/><span>{label}</span></button>)}</nav><div className="sidebar-note"><span className="status-dot"/><span>Development environment</span></div></aside>
     <main className="main-content">{activePage === 'Home' ? <HomePage onBuildSquad={() => setActivePage('Squad Builder')}/> :
       activePage === 'Squad Builder' || activePage === 'My Team' ? <SquadBuilder/> :
+      activePage === 'Groups' ? <GroupAllocation/> :
       <div className="coming-soon"><p className="eyebrow">FGPL DEVELOPMENT</p><h1>{activePage}</h1><p>This section will be connected after the squad and group systems are complete.</p></div>}</main></div></div>;
 }
 
