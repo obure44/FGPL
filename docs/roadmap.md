@@ -10,12 +10,13 @@
 - [x] Add an example environment file and safe Supabase client configuration.
 
 ## Phase 2 — Database and access control
-- [ ] Create Supabase project environments.
-- [x] Add the first versioned PostgreSQL migration for core entities.
+- [x] Connect the existing Supabase project for development.
+- [x] Apply and verify the first versioned PostgreSQL migration.
 - [x] Define initial core entities and foreign-key relationships.
-- [ ] Apply migration in a development Supabase project and verify it.
-- [ ] Test Row Level Security policies with owner and non-owner accounts.
 - [x] Add deferred database validation for submitted squad and group integrity.
+- [x] Enable Row Level Security on all ten core tables.
+- [x] Optimize the initial RLS policies and confirm Supabase reports no current issues.
+- [ ] Test Row Level Security with owner and non-owner accounts.
 - [ ] Add seed data for local development only.
 
 ## Phase 3 — Authentication and profiles
