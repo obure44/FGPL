@@ -322,3 +322,29 @@ create policy "Authenticated users can read players"
 on public.players for select to authenticated using (true);
 
 -- No client-side write policies are provided for football reference data.
+
+
+-- Explicit Data API privileges: new Supabase projects do not automatically
+-- expose newly created public tables to API roles. RLS remains the row-level
+-- authorization layer for all granted table access.
+grant usage on schema public to authenticated;
+
+grant select, insert, update, delete on
+  public.profiles,
+  public.fantasy_teams,
+  public.squads,
+  public.squad_players,
+  public.player_groups,
+  public.group_members
+to authenticated;
+
+grant select on
+  public.seasons,
+  public.gameweeks,
+  public.clubs,
+  public.players
+to authenticated;
+
+-- These functions are only implementation details used by deferred triggers.
+revoke execute on function public.validate_submitted_squad(uuid) from public, anon, authenticated;
+revoke execute on function public.check_squad_integrity_trigger() from public, anon, authenticated;
