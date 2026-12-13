@@ -71,7 +71,14 @@ Deno.serve(async (request: Request) => {
 
   try {
     const response = await fetch('https://fantasy.premierleague.com/api/bootstrap-static/', {
-      headers: { 'User-Agent': 'FGPL/1.0 football-data-sync' },
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept': 'application/json, text/plain, */*',
+        'Accept-Language': 'en-GB,en;q=0.9',
+        'Origin': 'https://fantasy.premierleague.com',
+        'Referer': 'https://fantasy.premierleague.com/',
+        'Cache-Control': 'no-cache',
+      },
     });
     if (!response.ok) throw new Error(`Official FPL returned HTTP ${response.status}`);
 
