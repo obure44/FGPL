@@ -145,13 +145,16 @@ begin
   end if;
 
   select count(*) into v_invalid_group_count
-  from public.player_groups pg
-  left join public.group_members gm on gm.player_group_id = pg.id
-  where pg.squad_id = p_squad_id
-  group by pg.id
-  having count(gm.id) not in (2, 3);
+  from (
+    select pg.id
+    from public.player_groups pg
+    left join public.group_members gm on gm.player_group_id = pg.id
+    where pg.squad_id = p_squad_id
+    group by pg.id
+    having count(gm.id) not in (2, 3)
+  ) invalid_groups;
 
-  if coalesce(v_invalid_group_count, 0) <> 0 then
+  if v_invalid_group_count <> 0 then
     raise exception 'Every group in a submitted squad must contain either 2 or 3 players.';
   end if;
 
