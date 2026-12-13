@@ -4,9 +4,9 @@
 - [x] Confirm repository and default branch.
 - [x] Create isolated foundation branch.
 - [x] Add product overview and architecture documentation.
-- [ ] Scaffold the frontend application.
-- [ ] Add formatting, linting, type-checking and build scripts.
-- [ ] Add environment-variable validation and an example env file.
+- [x] Scaffold the frontend application.
+- [x] Add TypeScript type-check and production build scripts.\n- [ ] Add formatting and linting.
+- [x] Add an example environment file and safe Supabase client configuration.
 
 ## Phase 2 — Database and access control
 - [ ] Create Supabase project environments.
