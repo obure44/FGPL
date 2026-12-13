@@ -185,6 +185,63 @@ function SquadBuilder() {
     setNotice('');
   }
 
+  function autoPickSquad() {
+    if (status === 'submitted') return;
+    const chosen: Player[] = [];
+    const clubTotals: Record<string, number> = {};
+    let remainingBudget = 1000;
+    const slots: Player['position_code'][] = [
+      'GK', 'GK', 'DEF', 'DEF', 'DEF', 'DEF', 'DEF',
+      'MID', 'MID', 'MID', 'MID', 'MID', 'FWD', 'FWD', 'FWD',
+    ];
+    const available = players.filter(player =>
+      player.is_active && player.status !== 'u' && player.price_tenths > 0
+    );
+    const cheapestByPosition = (code: Player['position_code'], excluded: Set<string>) =>
+      available.filter(player => player.position_code === code && !excluded.has(player.id))
+        .map(player => player.price_tenths).sort((a, b) => a - b);
+
+    for (let index = 0; index < slots.length; index += 1) {
+      const code = slots[index];
+      const usedIds = new Set(chosen.map(player => player.id));
+      const candidates = available
+        .filter(player => player.position_code === code
+          && !usedIds.has(player.id)
+          && (clubTotals[player.club_id] ?? 0) < 3)
+        .sort((a, b) => {
+          const scoreA = (a.total_points + (a.form ?? 0) * 2 + (a.points_per_game ?? 0) * 3) / a.price_tenths;
+          const scoreB = (b.total_points + (b.form ?? 0) * 2 + (b.points_per_game ?? 0) * 3) / b.price_tenths;
+          return scoreB - scoreA;
+        });
+
+      const remainingSlots = slots.slice(index + 1);
+      const cheapestReserve = remainingSlots.reduce((sum, nextCode) => {
+        const costs = cheapestByPosition(nextCode, usedIds);
+        return sum + (costs[0] ?? 1001);
+      }, 0);
+
+      const pick = candidates.find(player => {
+        if (player.price_tenths > remainingBudget) return false;
+        const nextClubCount = (clubTotals[player.club_id] ?? 0) + 1;
+        if (nextClubCount > 3) return false;
+        return remainingBudget - player.price_tenths >= cheapestReserve;
+      });
+
+      if (!pick) {
+        setError('The available player data could not produce a valid 15-player squad within £100m. Sync player data and try again.');
+        setNotice('');
+        return;
+      }
+      chosen.push(pick);
+      remainingBudget -= pick.price_tenths;
+      clubTotals[pick.club_id] = (clubTotals[pick.club_id] ?? 0) + 1;
+    }
+
+    setSelected(chosen);
+    setError('');
+    setNotice('Auto-pick selected a 15-player squad using points, form, value and FGPL squad rules. Review it, then save your draft.');
+  }
+
   async function syncPlayers() {
     if (!supabase) return;
     setSyncing(true); setError(''); setNotice('');
@@ -214,7 +271,7 @@ function SquadBuilder() {
 
   return <div className="builder-page">
     <div className="builder-heading"><div><p className="eyebrow">2026/27 SEASON</p><h1>Squad Builder</h1><p className="intro">Choose 15 players and organise them into FGPL groups in the next step.</p></div>
-      <button className="secondary-action" onClick={syncPlayers} disabled={syncing || loading}><RefreshCw size={15} className={syncing ? 'spin' : ''}/>{syncing ? 'Updating players…' : 'Sync player data'}</button>
+      <div className="builder-actions"><button className="secondary-action" onClick={autoPickSquad} disabled={loading || syncing || status === 'submitted' || players.length === 0}>Auto-pick squad</button><button className="secondary-action" onClick={syncPlayers} disabled={syncing || loading}><RefreshCw size={15} className={syncing ? 'spin' : ''}/>{syncing ? 'Updating players…' : 'Sync player data'}</button></div>
     </div>
     <div className="squad-summary">
       <div><span>Players</span><strong>{selected.length}/15</strong></div>
