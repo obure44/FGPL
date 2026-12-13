@@ -19,6 +19,7 @@ The project is being rebuilt from a clean repository. This document describes th
 - Every squad player belongs to exactly one group.
 - A group contains either 2 or 3 players.
 - A valid squad may use five groups of three; squads do not need to contain both group sizes.
+- Groups may contain players from the same club, different clubs, or a mixture; there is no club-composition restriction.
 
 Other detailed constraints and scoring formulas will be captured in versioned rule specifications before implementation.
 
