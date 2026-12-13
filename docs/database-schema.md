@@ -34,10 +34,11 @@ This document describes the first relational model. It deliberately separates co
 1. A completed squad contains exactly 15 distinct players.
 2. Every player in a completed squad belongs to exactly one group.
 3. Every group contains either 2 or 3 players.
-4. Groups may contain players from the same club or different clubs. Club composition is unrestricted.
-5. A squad may use five groups of three; it does not have to contain both group sizes.
+4. Groups may contain players from the same club or different clubs. Club composition within a group is unrestricted.
+5. Across the entire 15-player squad, no more than three players may belong to the same Premier League club.
+6. A squad may use five groups of three; it does not have to contain both group sizes.
 
-The completed-squad checks require transaction-aware validation because they involve counts across multiple rows. The migration should enforce these checks with deferred constraint triggers or a single trusted submission function, so a valid multi-row edit is not rejected halfway through the transaction.
+The completed-squad checks require transaction-aware validation because they involve counts across multiple rows. The migration should enforce these checks with deferred constraint triggers or a single trusted submission function, so a valid multi-row edit is not rejected halfway through the transaction. The same validation must count selected players by club across the whole squad and reject any club with more than three players.
 
 ## Important implementation detail: exactly one group
 
@@ -53,7 +54,7 @@ The membership table should have a uniqueness constraint on `(squad_id, player_i
 
 ## Deferred decisions — do not encode as assumptions
 
-- Whether there is a maximum number of players from one club in a squad.
+- The confirmed maximum of three players per club across the full 15-player squad must be enforced at squad submission/validation.
 - Exact player-position quotas, budget, formation and lineup rules.
 - Whether groups have any additional eligibility rules beyond size.
 - Exact group grading thresholds and captain/vice-captain fallback conditions.
