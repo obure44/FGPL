@@ -84,7 +84,7 @@ The detailed relational schema will be designed in database migrations before fe
 ## 7. Decisions still to finalize
 
 The following must be specified before the related implementation begins:
-- Exact group eligibility and club-composition constraints.
+- Any additional group eligibility constraints beyond size. Groups may contain players from the same or different clubs; no club-composition restriction applies.
 - Group grade thresholds and multipliers.
 - Exact captain and vice-captain fallback conditions.
 - Transfer windows, free-transfer accumulation and replacement penalties.
