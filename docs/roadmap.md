@@ -20,10 +20,11 @@
 - [ ] Add seed data for local development only.
 
 ## Phase 3 — Authentication and profiles
-- [ ] Registration, sign-in and sign-out.
-- [ ] Unique username and team-name rules.
+- [x] Add registration, sign-in and sign-out screens with Supabase Auth session handling.
+- [x] Enforce case-insensitive unique usernames and fantasy team names in PostgreSQL.
 - [ ] Profile and limited badge/customisation settings.
-- [ ] Account ownership and authorization tests.
+- [x] Create each profile and fantasy team atomically from the Auth user-created database trigger.
+- [ ] Account ownership and authorization tests (including owner/non-owner RLS checks).
 
 ## Phase 4 — Football data
 - [ ] Implement provider interface and normalized data contracts.
