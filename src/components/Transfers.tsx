@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 type Player = {
   id: string; squadPlayerId?: string; full_name: string; web_name: string;
   position_code: 'GK' | 'DEF' | 'MID' | 'FWD'; price_tenths: number;
-  total_points: number; form: number | null; club_id: string;
+  total_points: number; form: number | null; club_id: string; purchase_price_tenths: number;
   clubs: { name: string; short_name: string } | null;
 };
 type Group = { id: string; group_number: number; members: Player[] };
@@ -31,6 +31,9 @@ export default function Transfers() {
   const [search, setSearch] = useState('');
   const [notice, setNotice] = useState('');
   const [touchX, setTouchX] = useState<number | null>(null);
+  const [transferStatus, setTransferStatus] = useState<any>(null);
+  const [selectedReplacement, setSelectedReplacement] = useState<Player | null>(null);
+  const [transferBusy, setTransferBusy] = useState(false);
 
   async function load() {
     if (!supabase) return;
@@ -44,11 +47,14 @@ export default function Transfers() {
       .eq('team_id', team.id).eq('season_id', season.id).maybeSingle();
     if (squadError || !squad) { setError(squadError?.message ?? 'Save your squad and allocate your groups before making transfers.'); setLoading(false); return; }
     const { data: rows, error: rowsError } = await supabase.from('squad_players')
-      .select('id,player:players(id,full_name,web_name,position_code,price_tenths,total_points,form,club_id,clubs(name,short_name))')
+      .select('id,purchase_price_tenths,player:players(id,full_name,web_name,position_code,price_tenths,total_points,form,club_id,clubs(name,short_name))')
       .eq('squad_id', squad.id);
     if (rowsError) { setError(rowsError.message); setLoading(false); return; }
-    const mapped = (rows ?? []).map((row: any) => ({ ...row.player, squadPlayerId: row.id })) as Player[];
+    const mapped = (rows ?? []).map((row: any) => ({ ...row.player, squadPlayerId: row.id, purchase_price_tenths: row.purchase_price_tenths })) as Player[];
     setPlayers(mapped);
+    const { data: statusData, error: statusError } = await supabase.rpc('get_individual_transfer_status');
+    if (statusError) setError(statusError.message);
+    else setTransferStatus(statusData);
     const { data: groupRows, error: groupError } = await supabase.from('player_groups')
       .select('id,group_number,group_members(squad_player_id)')
       .eq('squad_id', squad.id).order('group_number');
@@ -66,6 +72,8 @@ export default function Transfers() {
 
   const squadIds = useMemo(() => new Set(players.map(player => player.id)), [players]);
   const outgoingGroupValue = replacingGroup?.members.reduce((sum, player) => sum + player.price_tenths, 0) ?? 0;
+  const outgoingSalePrice = replacingPlayer ? replacingPlayer.purchase_price_tenths + Math.max(0, Math.floor((replacingPlayer.price_tenths - replacingPlayer.purchase_price_tenths) / 2)) : 0;
+  const individualBudget = outgoingSalePrice + (transferStatus?.bankTenths ?? 0);
   const candidatePool = useMemo(() => {
     const term = search.trim().toLowerCase();
     return availablePlayers.filter(player => !squadIds.has(player.id)
@@ -79,6 +87,23 @@ export default function Transfers() {
     supabase.from('players').select('id,full_name,web_name,position_code,price_tenths,total_points,form,club_id,clubs(name,short_name)')
       .eq('is_active', true).order('web_name').then(({ data }) => setAvailablePlayers((data ?? []) as unknown as Player[]));
   }, []);
+
+  async function confirmIndividualTransfer() {
+    if (!supabase || !replacingPlayer || !selectedReplacement || transferBusy || !transferStatus?.canTransfer) return;
+    setTransferBusy(true); setError(''); setNotice('');
+    const { data, error: transferError } = await supabase.rpc('make_individual_transfer', {
+      p_outgoing_player_id: replacingPlayer.id,
+      p_incoming_player_id: selectedReplacement.id,
+    });
+    if (transferError) setError(transferError.message);
+    else {
+      const cost = data?.pointsCost ?? 0;
+      setNotice(cost > 0 ? 'Transfer completed for GW' + data.gameweekNumber + '. 4 points deducted.' : 'Transfer completed for GW' + data?.gameweekNumber + '. No points deducted.');
+      setSelectedReplacement(null); setReplacingPlayer(null); setDetailPlayer(null);
+      await load();
+    }
+    setTransferBusy(false);
+  }
 
   function showGroupInfo(group: Group) { setInfoGroup(group); setMemberIndex(0); }
   function moveMember(direction: number) {
@@ -113,6 +138,14 @@ export default function Transfers() {
       <button className={tab === 'individual' ? 'selected' : ''} onClick={() => { setTab('individual'); setDetailPlayer(null); setReplacingPlayer(null); }} role="tab">Individual transfer</button>
       <button className={tab === 'group' ? 'selected' : ''} onClick={() => { setTab('group'); setDetailGroup(null); setReplacingGroup(null); setInfoGroup(null); }} role="tab">Group transfer</button>
     </div>
+    {transferStatus && <section className="transfer-status-panel">
+      <div><span>Next Gameweek</span><strong>{transferStatus.gameweekNumber ? 'GW' + transferStatus.gameweekNumber : 'Unavailable'}</strong></div>
+      <div><span>Free transfers</span><strong>{transferStatus.freeTransfers ?? (transferStatus.available ? 'Unlimited' : '—')}</strong></div>
+      <div><span>Bank</span><strong>{money(transferStatus.bankTenths ?? 0)}</strong></div>
+      <div><span>Points deducted</span><strong>{transferStatus.pointsDeducted ?? 0}</strong></div>
+      {transferStatus.deadlineAt && <p>Deadline: {new Date(transferStatus.deadlineAt).toLocaleString()}</p>}
+      {transferStatus.squadStatus !== 'submitted' && <p className="builder-error">Finalize your squad and accept your groups before making transfers.</p>}
+    </section>}
     {notice && <p className="builder-notice">{notice}</p>}
     {error && <p className="builder-error">{error}</p>}
 
@@ -137,9 +170,9 @@ export default function Transfers() {
 
     {tab === 'individual' && replacingPlayer && <section className="transfer-candidates">
       <button className="back-link" onClick={() => setReplacingPlayer(null)}><ArrowLeft size={15}/> Back to {replacingPlayer.web_name}</button>
-      <div className="transfer-board-heading"><div><strong>Replace {replacingPlayer.web_name}</strong><span>Choose a player in the same position.</span></div><strong>{money(replacingPlayer.price_tenths)}</strong></div>
+      <div className="transfer-board-heading"><div><strong>Replace {replacingPlayer.web_name}</strong><span>Choose a player in the same position. Available: {money(individualBudget)} including bank.</span></div><strong>{money(replacingPlayer.price_tenths)}</strong></div>
       <label className="player-search"><Search size={16}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search players or clubs"/></label>
-      <div className="transfer-candidate-list">{candidatePool.filter(player => player.position_code === replacingPlayer.position_code && player.price_tenths <= replacingPlayer.price_tenths).map(player => <div className="player-row" key={player.id}><div className="player-position">{player.position_code}</div><div className="player-info"><strong>{player.web_name}</strong><span>{player.clubs?.short_name} · {player.total_points} pts</span></div><div className="player-stats"><strong>{money(player.price_tenths)}</strong></div><button className="player-action" onClick={() => { setNotice(`Selected ${player.web_name} as the replacement preview. Transfer execution will be enabled with the transfer rules engine.`); setReplacingPlayer(null); setDetailPlayer(null); }}><Plus size={16}/></button></div>)}</div>
+      <div className="transfer-candidate-list">{candidatePool.filter(player => player.position_code === replacingPlayer.position_code && player.price_tenths <= individualBudget).map(player => <div className="player-row" key={player.id}><div className="player-position">{player.position_code}</div><div className="player-info"><strong>{player.web_name}</strong><span>{player.clubs?.short_name} · {player.total_points} pts</span></div><div className="player-stats"><strong>{money(player.price_tenths)}</strong></div><button className={selectedReplacement?.id === player.id ? 'player-action remove' : 'player-action'} onClick={() => setSelectedReplacement(player)} aria-label={`Select ${player.web_name}`}><Plus size={16}/></button></div>)}</div>
     </section>}
 
     {tab === 'group' && !replacingGroup && !detailGroup && !infoGroup && <section className="transfer-board">
