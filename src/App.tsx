@@ -7,7 +7,7 @@ import {
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import GroupAllocation from './components/GroupAllocation';
 
-type Mode = 'register' | 'login';
+type Mode = 'register' | 'login' | 'reset';
 type Page = 'Home' | 'My Team' | 'Squad Builder' | 'Groups' | 'Transfers' | 'Leagues' | 'Fixtures' | 'Points';
 type Player = {
   id: string;
@@ -48,7 +48,11 @@ function AuthScreen() {
     event.preventDefault();
     if (!supabase) return;
     setBusy(true); setError(''); setMessage('');
-    if (mode === 'register') {
+    if (mode === 'reset') {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/` });
+      if (resetError) setError(resetError.message);
+      else setMessage('If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.');
+    } else if (mode === 'register') {
       const { data, error: authError } = await supabase.auth.signUp({
         email: email.trim(), password,
         options: { data: { username: username.trim().toLowerCase(), team_name: teamName.trim(), display_name: displayName.trim() || null } },
@@ -66,8 +70,8 @@ function AuthScreen() {
   return <main className="auth-page"><section className="auth-card">
     <a className="brand auth-brand" href="/"><span className="brand-mark">F</span><span>FGPL</span></a>
     <p className="eyebrow">FANTASY GROUP PREMIER LEAGUE</p>
-    <h1>{mode === 'register' ? 'Create your account' : 'Welcome back'}</h1>
-    <p className="auth-subtitle">{mode === 'register' ? 'Join FGPL and prepare to build your fantasy team.' : 'Log in to continue to your FGPL team.'}</p>
+    <h1>{mode === 'register' ? 'Create your account' : mode === 'reset' ? 'Reset your password' : 'Welcome back'}</h1>
+    <p className="auth-subtitle">{mode === 'register' ? 'Join FGPL and prepare to build your fantasy team.' : mode === 'reset' ? 'Enter your account email and we will send you a reset link.' : 'Log in to continue to your FGPL team.'}</p>
     <div className="auth-tabs"><button type="button" className={mode === 'register' ? 'selected' : ''} onClick={() => { setMode('register'); setError(''); setMessage(''); }}>Register</button><button type="button" className={mode === 'login' ? 'selected' : ''} onClick={() => { setMode('login'); setError(''); setMessage(''); }}>Log in</button></div>
     <form className="auth-form" onSubmit={submit}>
       {mode === 'register' && <>
@@ -77,12 +81,38 @@ function AuthScreen() {
         <label>Display name <span className="optional">(optional)</span><input value={displayName} onChange={e => setDisplayName(e.target.value)} maxLength={50} placeholder="Your display name" /></label>
       </>}
       <label>Email address<input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" required /></label>
-      <label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={8} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} placeholder="At least 8 characters" required /></label>
+      {mode !== 'reset' && <label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={8} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} placeholder="At least 8 characters" required /></label>}
+      {mode === 'login' && <button className="text-action" type="button" onClick={() => { setMode('reset'); setError(''); setMessage(''); }}>Forgot password?</button>}
       {error && <p className="auth-alert error" role="alert">{error}</p>}
       {message && <p className="auth-alert success" role="status">{message}</p>}
-      <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'register' ? 'Create account' : 'Log in'}</button>
+      <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'register' ? 'Create account' : mode === 'reset' ? 'Send reset link' : 'Log in'}</button>
     </form>
+    {mode === 'reset' && <button className="text-action" type="button" onClick={() => { setMode('login'); setError(''); setMessage(''); }}>Back to log in</button>}
     <p className="auth-footnote">Your account and team details are stored securely in FGPL.</p>
+  </section></main>;
+}
+
+
+function RecoveryScreen({ onComplete }: { onComplete: () => void }) {
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setError('');
+    const { error: updateError } = await supabase.auth.updateUser({ password });
+    if (updateError) { setError(updateError.message); setBusy(false); } else onComplete();
+  }
+  return <main className="auth-page"><section className="auth-card">
+    <a className="brand auth-brand" href="/"><span className="brand-mark">F</span><span>FGPL</span></a>
+    <p className="eyebrow">ACCOUNT SECURITY</p><h1>Choose a new password</h1>
+    <p className="auth-subtitle">Enter a new password for your FGPL account.</p>
+    <form className="auth-form" onSubmit={submit}>
+      <label>New password<input type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={8} autoComplete="new-password" placeholder="At least 8 characters" required /></label>
+      {error && <p className="auth-alert error" role="alert">{error}</p>}
+      <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Updating…' : 'Update password'}</button>
+    </form>
   </section></main>;
 }
 
@@ -355,14 +385,19 @@ function Dashboard({ session, onSignOut }: { session: Session; onSignOut: () => 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [recovering, setRecovering] = useState(false);
   useEffect(() => {
     if (!supabase) { setLoading(false); return; }
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setLoading(false); });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      setSession(nextSession);
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true);
+    });
     return () => listener.subscription.unsubscribe();
   }, []);
   async function signOut() { if (supabase) await supabase.auth.signOut(); }
   if (!isSupabaseConfigured) return <main className="auth-page"><section className="auth-card"><a className="brand auth-brand" href="/"><span className="brand-mark">F</span><span>FGPL</span></a><h1>Connect FGPL to Supabase</h1><p className="auth-subtitle">Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your local environment file, then restart the development server.</p><p className="auth-footnote">Use the project's publishable/anon key only. Never put a service-role key in frontend variables.</p></section></main>;
   if (loading) return <main className="auth-page"><p>Loading your FGPL account…</p></main>;
+  if (recovering) return <RecoveryScreen onComplete={() => setRecovering(false)}/>;
   return session ? <Dashboard session={session} onSignOut={signOut}/> : <AuthScreen/>;
 }
