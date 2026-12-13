@@ -123,6 +123,10 @@ begin
     return jsonb_build_object('available', false, 'squadStatus', v_squad_status);
   end if;
 
+  insert into public.individual_transfer_state (team_id, season_id, free_transfers, bank_tenths, points_deducted, last_gameweek_number)
+  values (v_team_id, v_season_id, 1, greatest(0, 1000 - v_squad_cost), 0, v_gw_number)
+  on conflict (team_id, season_id) do nothing;
+
   select st.free_transfers, st.bank_tenths, st.points_deducted, st.last_gameweek_number
     into v_free_transfers, v_bank, v_points, v_last_gw
   from public.individual_transfer_state st
@@ -236,7 +240,9 @@ begin
   from public.group_members gm where gm.squad_player_id = v_outgoing_sp_id;
   if v_group_id is null then raise exception 'The outgoing player is not assigned to a group.'; end if;
 
-  v_sale_price := v_out_purchase + greatest(0, floor((v_out_market - v_out_purchase)::numeric / 2)::integer);
+  v_sale_price := case when v_out_market > v_out_purchase
+    then v_out_purchase + floor((v_out_market - v_out_purchase)::numeric / 2)::integer
+    else v_out_market end;
 
   insert into public.individual_transfer_state (team_id, season_id, free_transfers, bank_tenths, points_deducted, last_gameweek_number)
   select v_team_id, v_season_id, 1,
@@ -258,6 +264,7 @@ begin
   if v_gw_number = 1 and now() < v_deadline then
     v_unlimited := true;
     v_free_used := false;
+    v_free := 0;
   elsif v_free > 0 then
     v_free_used := true;
     v_free := v_free - 1;
