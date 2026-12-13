@@ -27,6 +27,7 @@ export default function GroupAllocation() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [hasSquad, setHasSquad] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
 
   async function loadAllocation() {
     if (!supabase) return;
@@ -76,10 +77,16 @@ export default function GroupAllocation() {
       const mapped = savedGroups.map((group: any) =>
         (group.group_members ?? []).map((member: { squad_player_id: string }) => member.squad_player_id));
       const assigned = mapped.flat();
-      if (assigned.length === 15 && new Set(assigned).size === 15) setGroups(mapped);
-      else setGroups(makeGroups(squadRows.map(p => p.id), 5));
+      if (assigned.length === 15 && new Set(assigned).size === 15) {
+        setGroups(mapped);
+        setIsEditing(false);
+      } else {
+        setGroups(makeGroups(squadRows.map(p => p.id), 5));
+        setIsEditing(true);
+      }
     } else {
       setGroups(makeGroups(squadRows.map(p => p.id), 5));
+      setIsEditing(true);
     }
     setLoading(false);
   }
@@ -112,14 +119,20 @@ export default function GroupAllocation() {
     setSaving(true); setError(''); setNotice('');
     const { error: saveError } = await supabase.rpc('save_group_allocation', { p_groups: groups });
     if (saveError) setError(saveError.message);
-    else setNotice('Group allocation saved successfully. All 15 players are assigned exactly once.');
+    else {
+      setNotice('Group allocation saved successfully. All 15 players are assigned exactly once.');
+      setIsEditing(false);
+    }
     setSaving(false);
   }
 
   return <div className="group-allocation">
     <div className="builder-heading">
       <div><p className="eyebrow">2026/27 SEASON</p><h1>Group allocation</h1><p className="intro">Place all 15 squad players into groups of two or three.</p></div>
-      <button className="secondary-action" onClick={loadAllocation} disabled={loading || saving}><RefreshCw size={15}/>{loading ? 'Loading…' : 'Refresh squad'}</button>
+      <div className="builder-actions">
+        {hasSquad && !isEditing && <button className="secondary-action" onClick={() => { setIsEditing(true); setNotice(''); setError(''); }} disabled={loading || saving}>Edit groups</button>}
+        <button className="secondary-action" onClick={loadAllocation} disabled={loading || saving}><RefreshCw size={15}/>{loading ? 'Loading…' : 'Refresh squad'}</button>
+      </div>
     </div>
     <div className="group-summary">
       <div><span>Squad players</span><strong>{players.length}/15</strong></div>
@@ -129,14 +142,14 @@ export default function GroupAllocation() {
     {notice && <p className="builder-notice" role="status"><CheckCircle2 size={15}/> {notice}</p>}
     {error && <p className="builder-error" role="alert">{error}</p>}
     {!loading && hasSquad && <>
-      <section className="group-controls">
+      {isEditing && <section className="group-controls">
         <div><strong>Choose your group structure</strong><p>You can use five groups of three, or combine groups of two and three.</p></div>
         <select value={groups.length} onChange={event => changeGroupCount(Number(event.target.value))} aria-label="Number of groups">
           <option value={5}>5 groups · 3 players each</option>
           <option value={6}>6 groups · 3 groups of 3 and 3 groups of 2</option>
           <option value={7}>7 groups · 1 group of 3 and 6 groups of 2</option>
         </select>
-      </section>
+      </section>}
       <div className="group-grid">
         {groups.map((group, index) => <section className="group-card" key={index}>
           <div className="group-card-heading"><span className="group-number">G{index + 1}</span><div><strong>Group {index + 1}</strong><span>{group.length} / 3 players</span></div><Users size={17}/></div>
@@ -145,18 +158,20 @@ export default function GroupAllocation() {
             if (!player) return null;
             return <div className="group-player" key={playerId}>
               <div><strong>{player.player.web_name}</strong><span>{player.player.clubs?.short_name ?? 'Club'} · {player.player.position_code}</span></div>
-              <select value={index} onChange={event => movePlayer(playerId, Number(event.target.value))} aria-label={`Move ${player.player.web_name} to group`}>
+              {isEditing && <select value={index} onChange={event => movePlayer(playerId, Number(event.target.value))} aria-label={`Move ${player.player.web_name} to group`}>
                 {groups.map((_, groupIndex) => <option key={groupIndex} value={groupIndex}>Group {groupIndex + 1}</option>)}
-              </select>
+              </select>}
             </div>;
           })}
-          <div className={group.length >= 2 && group.length <= 3 ? 'group-size valid' : 'group-size invalid'}>
+          {isEditing && <div className={group.length >= 2 && group.length <= 3 ? 'group-size valid' : 'group-size invalid'}>
             {group.length === 2 || group.length === 3 ? 'Valid group size' : group.length < 2 ? 'Needs at least 2 players' : 'Maximum 3 players'}
-          </div>
+          </div>}
         </section>)}
       </div>
-      <div className="group-save-row"><p>Players can be from the same club or different clubs. Every player must appear in exactly one group.</p><button className="primary-action" onClick={save} disabled={!valid || saving}>{saving ? 'Saving groups…' : 'Save group allocation'}</button></div>
-      {!valid && <p className="validation-hint">Each group must contain 2 or 3 players, and all 15 players must be assigned once.</p>}
+      {isEditing && <>
+        <div className="group-save-row"><p>Players can be from the same club or different clubs. Every player must appear in exactly one group.</p><button className="primary-action" onClick={save} disabled={!valid || saving}>{saving ? 'Saving groups…' : 'Accept group allocation'}</button></div>
+        {!valid && <p className="validation-hint">Each group must contain 2 or 3 players, and all 15 players must be assigned once.</p>}
+      </>}
     </>}
     {!loading && !hasSquad && <div className="empty-state"><h3>Squad required</h3><p>Go to Squad Builder, save a complete 15-player draft, then return here.</p></div>}
   </div>;
